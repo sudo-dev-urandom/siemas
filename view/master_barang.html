@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <title>SIEMAS - Master Barang</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; img-src 'self' data: https:;">
+  <link rel="stylesheet" href="../node_modules/xp.css/dist/XP.css" />
+  <style>
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(135deg, #3a6ea5 50%, #6ca0dc 100%);
+      background-attachment: fixed;
+      font-family: "Tahoma","Segoe UI",sans-serif;
+    }
+    .app { width: 1100px; height: 680px; }
+    .menu-bar {
+      display: flex; gap: 12px; padding: 6px 8px; border-bottom: 1px solid #b5b5b5;
+      background: #ece9d8;
+    }
+    .menu-item { cursor: default; color: #000; text-decoration: none; }
+    .filter-row {
+      display: flex; gap: 6px; align-items: center; padding: 6px 8px;
+      background: #f6f6f6; border-bottom: 1px solid #b5b5b5;
+    }
+    .content { display: grid; grid-template-columns: 1fr 180px; height: calc(100% - 88px); }
+    .grid { overflow: auto; padding: 8px; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    thead th {
+      position: sticky; top: 0; background: #ece9d8; border: 1px solid #c0c0c0; padding: 4px;
+    }
+    tbody td { border: 1px solid #d0d0d0; padding: 4px; }
+    table, thead th, tbody td { border-color: #c0c0c0; }
+    table { outline: none; box-shadow: none; }
+    tbody tr.selected { background: #cfe3ff; }
+    .side {
+      border-left: 1px solid #b5b5b5; padding: 8px; background: #ece9d8;
+      display: flex; flex-direction: column; gap: 6px;
+    }
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.2); display: none; align-items: center; justify-content: center;
+    }
+    .modal { width: 860px; }
+    .form-grid { display: grid; grid-template-columns: 140px 1fr 140px 1fr; gap: 8px; align-items: center; }
+    .image-box {
+      width: 220px; height: 160px; border: 1px solid #b5b5b5; background: #fff;
+      display: flex; align-items: center; justify-content: center; overflow: hidden;
+    }
+    .image-box img { width: 100%; height: 100%; object-fit: contain; }
+    .modal-footer { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
+    .window { border-left: none; border-bottom: none; }
+  </style>
+</head>
+<body>
+  <div class="window app">
+    <div class="title-bar">
+      <div class="title-bar-text">SIEMAS - Master Barang</div>
+    </div>
+
+    <div class="menu-bar">
+      <a class="menu-item" href="dashboard.html">Dashboard</a>
+      <a class="menu-item" href="master_pembelian.html">Master Pembelian</a>
+      <a class="menu-item" href="master_barang.html">Master Barang</a>
+      <a class="menu-item" href="penjualan.html">Transaksi/Penjualan</a>
+  
+      <a class="menu-item" href="laporan_penjualan.html">Laporan Penjualan</a>
+      <a class="menu-item" href="laporan_arus_kas.html">Laporan Arus Kas</a>
+      <div class="menu-item" id="menuClose">Tutup</div>
+    </div>
+
+    <div class="filter-row">
+      <label for="search">Kode/Nama</label>
+      <input id="search" type="text" style="width: 240px;">
+      <button id="btnFilter" class="button">Filter</button>
+      <button id="btnClear" class="button">Bersih</button>
+    </div>
+
+    <div class="content">
+      <div class="grid">
+        <table id="items-table">
+          <thead>
+            <tr>
+              <th>Kode</th>
+              <th>Nama Barang</th>
+              <th>Kategori</th>
+              <th>Berat</th>
+              <th>Satuan</th>
+              <th>Kadar</th>
+              <th>Model</th>
+              <th>Stok</th>
+              <th>Harga Beli</th>
+              <th>Harga Jual</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+
+      <div class="side">
+        <button id="btnTambah" class="button">Tambah</button>
+        <button id="btnEdit" class="button">Edit</button>
+        <button id="btnHapus" class="button">Hapus</button>
+        <button id="btnRefresh" class="button">Refresh</button>
+        <button id="btnKembali" class="button">Kembali</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="modal">
+    <div class="window modal">
+      <div class="title-bar">
+        <div class="title-bar-text">Form Barang</div>
+      </div>
+      <div class="window-body">
+        <div class="form-grid">
+          <label for="f_code">Kode</label><input id="f_code" type="text">
+          <label for="f_name">Nama</label><input id="f_name" type="text">
+          <label for="f_category">Kategori</label><select id="f_category"></select>
+          <label for="f_weight">Berat (gr)</label><input id="f_weight" type="number" step="0.01">
+          <label for="f_unit">Satuan</label>
+          <select id="f_unit">
+            <option value="GR">GR</option>
+            <option value="KG">KG</option>
+          </select>
+          <label for="f_karat">Kadar</label><input id="f_karat" type="text">
+          <label for="f_model">Model</label><input id="f_model" type="text">
+          <label for="f_stock">Stok</label><input id="f_stock" type="number" step="1">
+          <label for="f_buy">Harga Beli</label><input id="f_buy" type="number" step="0.01">
+          <label for="f_sell">Harga Jual</label><input id="f_sell" type="number" step="0.01">
+          <input id="f_image" type="hidden">
+          <label for="f_image_file">Upload Foto</label><input id="f_image_file" type="file" accept="image/*">
+          <label for="f_status">Status</label>
+          <select id="f_status">
+            <option value="active">active</option>
+            <option value="inactive">inactive</option>
+            <option value="sold">sold</option>
+          </select>
+        </div>
+
+        <div style="display:flex; align-items:flex-start; gap:12px; margin-top:8px;">
+          <div class="image-box"><img id="image-preview" alt="preview"></div>
+        </div>
+
+        <div class="modal-footer">
+          <button id="btnSimpan" class="button">Simpan</button>
+          <button id="btnClose" class="button">Tutup</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const tbody = document.querySelector('#items-table tbody');
+    const search = document.getElementById('search');
+    const btnFilter = document.getElementById('btnFilter');
+    const btnClear = document.getElementById('btnClear');
+    const btnTambah = document.getElementById('btnTambah');
+    const btnEdit = document.getElementById('btnEdit');
+    const btnHapus = document.getElementById('btnHapus');
+    const btnRefresh = document.getElementById('btnRefresh');
+    const btnKembali = document.getElementById('btnKembali');
+    const menuClose = document.getElementById('menuClose');
+    const modal = document.getElementById('modal');
+    const btnSimpan = document.getElementById('btnSimpan');
+    const btnClose = document.getElementById('btnClose');
+
+    const f_code = document.getElementById('f_code');
+    const f_name = document.getElementById('f_name');
+    const f_category = document.getElementById('f_category');
+    const f_weight = document.getElementById('f_weight');
+    const f_unit = document.getElementById('f_unit');
+    const f_karat = document.getElementById('f_karat');
+    const f_model = document.getElementById('f_model');
+    const f_stock = document.getElementById('f_stock');
+    const f_buy = document.getElementById('f_buy');
+    const f_sell = document.getElementById('f_sell');
+    const f_image = document.getElementById('f_image');
+    const f_image_file = document.getElementById('f_image_file');
+    const f_status = document.getElementById('f_status');
+    const imagePreview = document.getElementById('image-preview');
+
+    let rows = [];
+    let selectedId = null;
+    let categories = [];
+
+    function toNumber(v) {
+      if (v === '' || v === null || v === undefined) return null;
+      const n = Number(v);
+      return Number.isFinite(n) ? n : null;
+    }
+
+    function toInt(v) {
+      if (v === '' || v === null || v === undefined) return null;
+      const n = parseInt(v, 10);
+      return Number.isFinite(n) ? n : null;
+    }
+
+    function render(items) {
+      tbody.innerHTML = '';
+      rows = items.map((it) => {
+        const tr = document.createElement('tr');
+        tr.dataset.id = it.id;
+        tr.innerHTML = `
+          <td>${it.code || ''}</td>
+          <td>${it.name || ''}</td>
+          <td>${it.category_name || ''}</td>
+          <td>${it.weight ?? ''}</td>
+          <td>${it.unit || ''}</td>
+          <td>${it.karat || ''}</td>
+          <td>${it.model || ''}</td>
+          <td>${it.stock_quantity ?? ''}</td>
+          <td>${it.buy_price ?? ''}</td>
+          <td>${it.sell_price ?? ''}</td>
+          <td>${it.status || ''}</td>
+        `;
+        tr.addEventListener('click', () => {
+          selectedId = Number(tr.dataset.id);
+          rows.forEach(r => r.classList.remove('selected'));
+          tr.classList.add('selected');
+        });
+        tbody.appendChild(tr);
+        return tr;
+      });
+    }
+
+    function openModal(item) {
+      modal.style.display = 'flex';
+      f_code.value = item?.code || '';
+      f_name.value = item?.name || '';
+      f_category.value = item?.category_id || '';
+      f_weight.value = item?.weight ?? '';
+      f_unit.value = item?.unit || '';
+      f_karat.value = item?.karat || '';
+      f_model.value = item?.model || '';
+      f_stock.value = item?.stock_quantity ?? '';
+      f_buy.value = item?.buy_price ?? '';
+      f_sell.value = item?.sell_price ?? '';
+      f_image.value = item?.image_url || '';
+      f_image_file.value = '';
+      f_status.value = item?.status || 'active';
+      imagePreview.src = item?.image_url || '';
+    }
+
+    function closeModal() { modal.style.display = 'none'; }
+
+    async function loadCategories() {
+      categories = await window.api.listCategories();
+      f_category.innerHTML = '<option value="">- Pilih -</option>';
+      for (const c of categories) {
+        const opt = document.createElement('option');
+        opt.value = c.id;
+        opt.textContent = c.name;
+        f_category.appendChild(opt);
+      }
+    }
+
+    async function loadProducts(q = '') {
+      const list = await window.api.listProducts(q);
+      render(list);
+    }
+
+    btnFilter.addEventListener('click', () => loadProducts(search.value));
+    btnClear.addEventListener('click', () => { search.value = ''; loadProducts(''); });
+
+    btnTambah.addEventListener('click', () => { selectedId = null; openModal(null); });
+    btnEdit.addEventListener('click', async () => {
+      if (!selectedId) return alert('Pilih baris terlebih dahulu.');
+      const list = await window.api.listProducts(search.value);
+      const item = list.find(i => i.id === selectedId);
+      if (!item) return alert('Data tidak ditemukan.');
+      openModal(item);
+    });
+    btnHapus.addEventListener('click', async () => {
+      if (!selectedId) return alert('Pilih baris terlebih dahulu.');
+      if (!confirm('Hapus barang ini?')) return;
+      await window.api.deleteProduct(selectedId);
+      selectedId = null;
+      await loadProducts(search.value);
+    });
+    btnRefresh.addEventListener('click', () => loadProducts(search.value));
+    btnKembali.addEventListener('click', () => location.href = 'dashboard.html');
+    menuClose.addEventListener('click', async () => {
+      await window.api.closeApp();
+    });
+    btnClose.addEventListener('click', closeModal);
+
+    f_image.addEventListener('input', () => {
+      imagePreview.src = f_image.value.trim();
+    });
+
+    f_image_file.addEventListener('change', () => {
+      const file = f_image_file.files && f_image_file.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const dataUrl = String(reader.result || '');
+        f_image.value = dataUrl;
+        imagePreview.src = dataUrl;
+      };
+      reader.readAsDataURL(file);
+    });
+
+    btnSimpan.addEventListener('click', async () => {
+      const payload = {
+        code: f_code.value.trim(),
+        name: f_name.value.trim(),
+        category_id: f_category.value ? Number(f_category.value) : null,
+        weight: toNumber(f_weight.value),
+        unit: f_unit.value.trim(),
+        karat: f_karat.value.trim(),
+        model: f_model.value.trim(),
+        stock_quantity: toInt(f_stock.value),
+        buy_price: toNumber(f_buy.value),
+        sell_price: toNumber(f_sell.value),
+        image_url: f_image.value.trim(),
+        status: f_status.value
+      };
+
+      if (!payload.code || !payload.name) return alert('Kode dan Nama wajib diisi.');
+
+      if (selectedId) {
+        await window.api.updateProduct(selectedId, payload);
+      } else {
+        await window.api.createProduct(payload);
+      }
+      closeModal();
+      await loadProducts(search.value);
+    });
+
+    loadCategories().then(() => loadProducts(''));
+  </script>
+</body>
+</html>

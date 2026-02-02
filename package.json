@@ -1,0 +1,24 @@
+{
+  "devDependencies": {
+    "electron": "^40.0.0",
+    "electron-rebuild": "^3.2.9"
+  },
+  "name": "siemas",
+  "version": "1.0.0",
+  "description": "aplikasi clovertechno.id siemas",
+  "main": "main.js",
+  "scripts": {
+    "start": "ELECTRON_ENABLE_LOGGING=1 ELECTRON_ENABLE_STACK_DUMPING=1 electron .",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "author": "clovertechno.id",
+  "license": "MIT",
+  "private": true,
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "better-sqlite3": "^12.6.2",
+    "exceljs": "^4.4.0",
+    "pdfkit": "^0.16.0",
+    "xp.css": "^0.2.6"
+  }
+}

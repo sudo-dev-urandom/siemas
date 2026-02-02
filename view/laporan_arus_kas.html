@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <title>SIEMAS - Laporan Arus Kas</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; img-src 'self' data: https:;">
+  <link rel="stylesheet" href="../node_modules/xp.css/dist/XP.css" />
+  <style>
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(135deg, #3a6ea5 50%, #6ca0dc 100%);
+      background-attachment: fixed;
+      font-family: "Tahoma","Segoe UI",sans-serif;
+    }
+    .app { width: 980px; height: 680px; }
+    .menu-bar {
+      display: flex; gap: 12px; padding: 6px 8px; border-bottom: 1px solid #b5b5b5;
+      background: #ece9d8;
+    }
+    .menu-item { cursor: default; color: #000; text-decoration: none; }
+    .filter-row {
+      display: flex; gap: 8px; align-items: center; padding: 6px 8px;
+      background: #f6f6f6; border-bottom: 1px solid #b5b5b5;
+    }
+    .content { height: calc(100% - 88px); }
+    .report {
+      margin: 10px;
+      border: 1px solid #b5b5b5;
+      background: #fff;
+    }
+    .report-header {
+      display: grid; grid-template-columns: 80px 1fr; gap: 8px; padding: 10px;
+      border-bottom: 1px solid #b5b5b5;
+      align-items: center;
+    }
+    .report-header img { width: 64px; height: 64px; object-fit: contain; }
+    .report-title {
+      text-align: center;
+    }
+    .report-title h2 { margin: 0; font-size: 20px; }
+    .report-title .sub { margin-top: 4px; font-size: 12px; }
+    .report-title .period { margin-top: 2px; font-size: 12px; }
+    .report-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+    .report-table th, .report-table td {
+      border: 1px solid #c0c0c0;
+      padding: 6px 8px;
+    }
+    .report-table th { background: #ece9d8; text-align: left; }
+    .section-row td {
+      background: #f0f0f0;
+      font-weight: bold;
+    }
+    .highlight-row td {
+      background: #f6dada;
+      font-weight: bold;
+    }
+    .indent { padding-left: 18px; }
+    .text-right { text-align: right; }
+    .window { border-left: none; border-bottom: none; }
+  </style>
+</head>
+<body>
+  <div class="window app">
+    <div class="title-bar">
+      <div class="title-bar-text">SIEMAS - Laporan Arus Kas</div>
+    </div>
+
+    <div class="menu-bar">
+      <a class="menu-item" href="dashboard.html">Dashboard</a>
+      <a class="menu-item" href="master_pembelian.html">Master Pembelian</a>
+      <a class="menu-item" href="master_barang.html">Master Barang</a>
+      <a class="menu-item" href="penjualan.html">Transaksi/Penjualan</a>
+  
+      <a class="menu-item" href="laporan_penjualan.html">Laporan Penjualan</a>
+      <a class="menu-item" href="laporan_arus_kas.html">Laporan Arus Kas</a>
+      <div class="menu-item" id="menuClose">Tutup</div>
+    </div>
+
+    <div class="filter-row">
+      <label for="date_start">Tanggal</label>
+      <input id="date_start" type="date">
+      <span>s/d</span>
+      <input id="date_end" type="date">
+      <label for="saldo_awal" style="margin-left:8px;">Saldo Awal</label>
+      <input id="saldo_awal" type="number" step="0.01" style="width: 140px;">
+      <button id="btnFilter" class="button">Filter</button>
+      <button id="btnClear" class="button">Bersih</button>
+      <button id="btnKembali" class="button">Kembali</button>
+    </div>
+
+    <div class="content">
+      <div class="report">
+        <div class="report-header">
+          <div>
+            <img src="../assets/logo.png" alt="Logo">
+          </div>
+          <div class="report-title">
+            <h2>Laporan Arus Kas</h2>
+            <div class="sub">SIEMAS Software</div>
+            <div class="period" id="period-text">Semua Periode</div>
+          </div>
+        </div>
+
+        <table class="report-table">
+          <thead>
+            <tr>
+              <th>AKUN</th>
+              <th class="text-right">TOTAL</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="highlight-row">
+              <td>SALDO AWAL KAS</td>
+              <td class="text-right" id="saldo-awal"></td>
+            </tr>
+            <tr class="section-row">
+              <td colspan="2">A. Arus Kas Dari Kegiatan Operasional</td>
+            </tr>
+            <tr>
+              <td class="indent">Total Penjualan (Kas Masuk)</td>
+              <td class="text-right" id="sales-payment"></td>
+            </tr>
+            <tr>
+              <td class="indent">Total Pembelian (Kas Keluar)</td>
+              <td class="text-right" id="purchases-cost"></td>
+            </tr>
+            <tr>
+              <td class="indent">Keuntungan Penjualan</td>
+              <td class="text-right" id="net-profit"></td>
+            </tr>
+            <tr>
+              <td class="indent">Keuntungan Kenaikan Emas</td>
+              <td class="text-right" id="gold-price-gain"></td>
+            </tr>
+            <tr class="section-row">
+              <td>Jumlah Kas Tersedia Dari Kegiatan Operasional</td>
+              <td class="text-right" id="net-cash-flow"></td>
+            </tr>
+            <tr class="highlight-row">
+              <td>PERGERAKAN BERSIH ATAS KAS (A)</td>
+              <td class="text-right" id="net-cash-flow-2"></td>
+            </tr>
+            <tr class="highlight-row">
+              <td>SALDO AKHIR KAS</td>
+              <td class="text-right" id="saldo-akhir"></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const dateStart = document.getElementById('date_start');
+    const dateEnd = document.getElementById('date_end');
+    const saldoAwalInput = document.getElementById('saldo_awal');
+    const btnFilter = document.getElementById('btnFilter');
+    const btnClear = document.getElementById('btnClear');
+    const btnKembali = document.getElementById('btnKembali');
+    const menuClose = document.getElementById('menuClose');
+
+    const elPeriod = document.getElementById('period-text');
+    const elSaldoAwal = document.getElementById('saldo-awal');
+    const elSalesPayment = document.getElementById('sales-payment');
+    const elPurchasesCost = document.getElementById('purchases-cost');
+    const elNetProfit = document.getElementById('net-profit');
+    const elGoldPriceGain = document.getElementById('gold-price-gain');
+    const elNetCashFlow = document.getElementById('net-cash-flow');
+    const elNetCashFlow2 = document.getElementById('net-cash-flow-2');
+    const elSaldoAkhir = document.getElementById('saldo-akhir');
+
+    let currentTotals = null;
+
+    function formatCurrency(value) {
+      if (value === null || value === undefined || value === '') return '';
+      const n = Number(value) || 0;
+      const abs = Math.abs(n);
+      const formatted = new Intl.NumberFormat('id-ID').format(abs);
+      const text = `Rp${formatted}`;
+      return n < 0 ? `(${text})` : text;
+    }
+
+    function setText(el, value) {
+      el.textContent = value;
+    }
+
+    function getDateRange() {
+      return {
+        startDate: dateStart.value || '',
+        endDate: dateEnd.value || ''
+      };
+    }
+
+    function updatePeriodText(startDate, endDate) {
+      if (!startDate && !endDate) {
+        elPeriod.textContent = 'Semua Periode';
+        return;
+      }
+      elPeriod.textContent = `Dari ${startDate || '-'} sampai ${endDate || '-'}`;
+    }
+
+    function getSaldoAwal() {
+      return Number(saldoAwalInput.value) || 0;
+    }
+
+    function updateSaldoDisplay() {
+      const saldoAwal = getSaldoAwal();
+      setText(elSaldoAwal, formatCurrency(saldoAwal));
+      if (!currentTotals) {
+        setText(elSaldoAkhir, formatCurrency(saldoAwal));
+        return;
+      }
+      const netCashFlow = Number(currentTotals.net_cash_flow) || 0;
+      setText(elSaldoAkhir, formatCurrency(saldoAwal + netCashFlow));
+    }
+
+    async function loadSummary() {
+      const { startDate, endDate } = getDateRange();
+      updatePeriodText(startDate, endDate);
+      const res = await window.api.reportProfitSummary(startDate, endDate);
+      if (!res || !res.ok) return;
+
+      currentTotals = res.totals || {};
+      const salesPayment = Number(currentTotals.sales_payment) || 0;
+      const purchasesCost = Number(currentTotals.purchases_cost) || 0;
+      const netProfit = Number(currentTotals.net_profit_sales) || 0;
+      const goldPriceGain = Number(currentTotals.gold_price_gain) || 0;
+      const netCashFlow = Number(currentTotals.net_cash_flow) || 0;
+
+      setText(elSalesPayment, formatCurrency(salesPayment));
+      setText(elPurchasesCost, formatCurrency(-purchasesCost));
+      setText(elNetProfit, formatCurrency(netProfit));
+      setText(elGoldPriceGain, formatCurrency(goldPriceGain));
+      setText(elNetCashFlow, formatCurrency(netCashFlow));
+      setText(elNetCashFlow2, formatCurrency(netCashFlow));
+      updateSaldoDisplay();
+    }
+
+    btnFilter.addEventListener('click', loadSummary);
+    btnClear.addEventListener('click', () => {
+      dateStart.value = '';
+      dateEnd.value = '';
+      saldoAwalInput.value = '';
+      loadSummary();
+    });
+    btnKembali.addEventListener('click', () => location.href = 'dashboard.html');
+    menuClose.addEventListener('click', async () => {
+      await window.api.closeApp();
+    });
+    saldoAwalInput.addEventListener('input', updateSaldoDisplay);
+
+    loadSummary();
+  </script>
+</body>
+</html>

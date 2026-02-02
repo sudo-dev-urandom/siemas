@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <title>SIEMAS - Penjualan</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; img-src 'self' data: https:;">
+  <link rel="stylesheet" href="../node_modules/xp.css/dist/XP.css" />
+  <style>
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(135deg, #3a6ea5 50%, #6ca0dc 100%);
+      background-attachment: fixed;
+      font-family: "Tahoma","Segoe UI",sans-serif;
+    }
+    .app { width: 1280px; height: 700px; }
+    .menu-bar {
+      display: flex; gap: 12px; padding: 6px 8px; border-bottom: 1px solid #b5b5b5;
+      background: #ece9d8;
+    }
+    .menu-item { cursor: default; color: #000; text-decoration: none; }
+    .filter-row {
+      display: flex; gap: 6px; align-items: center; padding: 6px 8px;
+      background: #f6f6f6; border-bottom: 1px solid #b5b5b5;
+    }
+    .content { display: grid; grid-template-columns: 1fr 180px; height: calc(100% - 88px); }
+    .grid { overflow: auto; padding: 8px; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    thead th {
+      position: sticky; top: 0; background: #ece9d8; border: 1px solid #c0c0c0; padding: 4px;
+    }
+    tbody td { border: 1px solid #d0d0d0; padding: 4px; }
+    table, thead th, tbody td { border-color: #c0c0c0; }
+    table { outline: none; box-shadow: none; }
+    tbody tr.selected { background: #cfe3ff; }
+    .side {
+      border-left: 1px solid #b5b5b5; padding: 8px; background: #ece9d8;
+      display: flex; flex-direction: column; gap: 6px;
+    }
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.2); display: none; align-items: center; justify-content: center;
+    }
+    .modal { width: 1020px; }
+    .form-grid { display: grid; grid-template-columns: 160px 1fr 160px 1fr; gap: 8px; align-items: center; }
+    .modal-footer { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
+    .window { border-left: none; border-bottom: none; }
+  </style>
+</head>
+<body>
+  <div class="window app">
+    <div class="title-bar">
+      <div class="title-bar-text">SIEMAS - Penjualan</div>
+    </div>
+
+    <div class="menu-bar">
+      <a class="menu-item" href="dashboard.html">Dashboard</a>
+      <a class="menu-item" href="master_pembelian.html">Master Pembelian</a>
+      <a class="menu-item" href="master_barang.html">Master Barang</a>
+      <a class="menu-item" href="penjualan.html">Transaksi/Penjualan</a>
+  
+      <a class="menu-item" href="laporan_penjualan.html">Laporan Penjualan</a>
+      <a class="menu-item" href="laporan_arus_kas.html">Laporan Arus Kas</a>
+      <div class="menu-item" id="menuClose">Tutup</div>
+    </div>
+
+    <div class="filter-row">
+      <label for="search">No. Faktur/Pelanggan</label>
+      <input id="search" type="text" style="width: 260px;">
+      <button id="btnFilter" class="button">Filter</button>
+      <button id="btnClear" class="button">Bersih</button>
+    </div>
+
+    <div class="content">
+      <div class="grid">
+        <table id="items-table">
+          <thead>
+            <tr>
+              <th>Tanggal</th>
+              <th>No. Faktur</th>
+              <th>Nama Pelanggan</th>
+              <th>Barang</th>
+              <th>Berat Asli</th>
+              <th>Berat Jual</th>
+              <th>Satuan</th>
+              <th>Harga Satuan</th>
+              <th>Jumlah Item</th>
+              <th>Diskon</th>
+              <th>PPN</th>
+              <th>Sub Total</th>
+              <th>Total Pembayaran</th>
+              <th>Status Pembayaran</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+
+      <div class="side">
+        <button id="btnTambah" class="button">Tambah</button>
+        <button id="btnEdit" class="button">Edit</button>
+        <button id="btnHapus" class="button">Hapus</button>
+        <button id="btnRefresh" class="button">Refresh</button>
+        <button id="btnKembali" class="button">Kembali</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="modal">
+    <div class="window modal">
+      <div class="title-bar">
+        <div class="title-bar-text">Form Penjualan</div>
+      </div>
+      <div class="window-body">
+        <div class="form-grid">
+          <label for="f_date">Tanggal</label><input id="f_date" type="date">
+          <label for="f_invoice">No. Faktur</label><input id="f_invoice" type="text">
+          <label for="f_customer">Nama Pelanggan</label><input id="f_customer" type="text">
+          <label for="f_product_id">Barang</label><select id="f_product_id"></select>
+          <label for="f_weight_original">Berat Asli</label><input id="f_weight_original" type="number" step="0.01">
+          <label for="f_weight_sold">Berat Jual</label><input id="f_weight_sold" type="number" step="0.01">
+          <label for="f_unit">Satuan</label>
+          <select id="f_unit">
+            <option value="GR">GR</option>
+            <option value="KG">KG</option>
+          </select>
+          <label for="f_unit_price">Harga Satuan</label><input id="f_unit_price" type="number" step="0.01">
+          <label for="f_quantity">Jumlah Item</label><input id="f_quantity" type="number" step="1">
+          <label for="f_discount">Diskon (Rp)</label><input id="f_discount" type="number" step="0.01">
+          <label for="f_tax">PPN (%)</label><input id="f_tax" type="number" step="0.01">
+          <label for="f_subtotal">Sub Total (Rp)</label><input id="f_subtotal" type="number" step="0.01">
+          <label for="f_total_payment">Total Pembayaran (Rp)</label><input id="f_total_payment" type="number" step="0.01">
+          <label for="f_payment_status">Status Pembayaran</label>
+          <select id="f_payment_status">
+            <option value="pending">pending</option>
+            <option value="paid">paid</option>
+          </select>
+        </div>
+
+        <div class="modal-footer">
+          <button id="btnSimpan" class="button">Simpan</button>
+          <button id="btnClose" class="button">Tutup</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const tbody = document.querySelector('#items-table tbody');
+    const search = document.getElementById('search');
+    const btnFilter = document.getElementById('btnFilter');
+    const btnClear = document.getElementById('btnClear');
+    const btnTambah = document.getElementById('btnTambah');
+    const btnEdit = document.getElementById('btnEdit');
+    const btnHapus = document.getElementById('btnHapus');
+    const btnRefresh = document.getElementById('btnRefresh');
+    const btnKembali = document.getElementById('btnKembali');
+    const menuClose = document.getElementById('menuClose');
+    const modal = document.getElementById('modal');
+    const btnSimpan = document.getElementById('btnSimpan');
+    const btnClose = document.getElementById('btnClose');
+
+    const f_date = document.getElementById('f_date');
+    const f_invoice = document.getElementById('f_invoice');
+    const f_customer = document.getElementById('f_customer');
+    const f_product_id = document.getElementById('f_product_id');
+    const f_weight_original = document.getElementById('f_weight_original');
+    const f_weight_sold = document.getElementById('f_weight_sold');
+    const f_unit = document.getElementById('f_unit');
+    const f_unit_price = document.getElementById('f_unit_price');
+    const f_quantity = document.getElementById('f_quantity');
+    const f_discount = document.getElementById('f_discount');
+    const f_tax = document.getElementById('f_tax');
+    const f_subtotal = document.getElementById('f_subtotal');
+    const f_total_payment = document.getElementById('f_total_payment');
+    const f_payment_status = document.getElementById('f_payment_status');
+
+    let rows = [];
+    let selectedId = null;
+    let products = [];
+
+    function toNumber(v) {
+      if (v === '' || v === null || v === undefined) return null;
+      const n = Number(v);
+      return Number.isFinite(n) ? n : null;
+    }
+
+    function toInt(v) {
+      if (v === '' || v === null || v === undefined) return null;
+      const n = parseInt(v, 10);
+      return Number.isFinite(n) ? n : null;
+    }
+
+    function render(items) {
+      tbody.innerHTML = '';
+      rows = items.map((it) => {
+        const tr = document.createElement('tr');
+        tr.dataset.id = it.id;
+        tr.innerHTML = `
+          <td>${it.sale_date || ''}</td>
+          <td>${it.invoice_number || ''}</td>
+          <td>${it.customer_name || ''}</td>
+          <td>${it.product_code ? it.product_code + ' - ' : ''}${it.product_name || ''}</td>
+          <td>${it.weight_original ?? ''}</td>
+          <td>${it.weight_sold ?? ''}</td>
+          <td>${it.unit || ''}</td>
+          <td>${it.unit_price ?? ''}</td>
+          <td>${it.quantity ?? ''}</td>
+          <td>${it.discount ?? ''}</td>
+          <td>${it.tax ?? ''}</td>
+          <td>${it.subtotal ?? ''}</td>
+          <td>${it.total_payment ?? ''}</td>
+          <td>${it.payment_status || ''}</td>
+        `;
+        tr.addEventListener('click', () => {
+          selectedId = Number(tr.dataset.id);
+          rows.forEach(r => r.classList.remove('selected'));
+          tr.classList.add('selected');
+        });
+        tbody.appendChild(tr);
+        return tr;
+      });
+    }
+
+    function openModal(item) {
+      modal.style.display = 'flex';
+      f_date.value = item?.sale_date || '';
+      f_invoice.value = item?.invoice_number || '';
+      f_customer.value = item?.customer_name || '';
+      f_product_id.value = item?.product_id || '';
+      f_weight_original.value = item?.weight_original ?? '';
+      f_weight_sold.value = item?.weight_sold ?? '';
+      f_unit.value = item?.unit || 'GR';
+      f_unit_price.value = item?.unit_price ?? '';
+      f_quantity.value = item?.quantity ?? '';
+      f_discount.value = item?.discount ?? (item ? '' : 0);
+      f_tax.value = item?.tax ?? '';
+      f_subtotal.value = item?.subtotal ?? '';
+      f_total_payment.value = item?.total_payment ?? '';
+      f_payment_status.value = item?.payment_status || 'pending';
+      if (!item) recalcTotals();
+    }
+
+    function closeModal() { modal.style.display = 'none'; }
+
+    function applyProductDefaults(productId) {
+      const id = Number(productId) || null;
+      const p = products.find((it) => it.id === id);
+      if (!p) return;
+      f_weight_original.value = p.weight ?? '';
+      f_unit.value = p.unit || 'GR';
+      f_unit_price.value = p.sell_price ?? '';
+      recalcTotals();
+    }
+
+    function recalcTotals() {
+      const unitPrice = toNumber(f_unit_price.value) || 0;
+      const qty = toInt(f_quantity.value) || 0;
+      const discount = toNumber(f_discount.value) || 0;
+      const taxPercent = toNumber(f_tax.value) || 0;
+      const subtotal = (unitPrice * qty) - discount;
+      const subtotalFixed = subtotal < 0 ? 0 : subtotal;
+      const taxAmount = subtotalFixed * (taxPercent / 100);
+      const totalPayment = subtotalFixed + taxAmount;
+      f_subtotal.value = subtotalFixed ? subtotalFixed.toFixed(2) : '';
+      f_total_payment.value = totalPayment ? totalPayment.toFixed(2) : '';
+    }
+
+    async function loadProducts() {
+      products = await window.api.listProducts('');
+      f_product_id.innerHTML = '<option value="">- Pilih -</option>';
+      for (const p of products) {
+        const opt = document.createElement('option');
+        opt.value = p.id;
+        opt.textContent = `${p.code} - ${p.name}`;
+        f_product_id.appendChild(opt);
+      }
+    }
+
+    async function loadSales(q = '') {
+      const list = await window.api.listSales(q);
+      render(list);
+    }
+
+    btnFilter.addEventListener('click', () => loadSales(search.value));
+    f_product_id.addEventListener('change', () => applyProductDefaults(f_product_id.value));
+    f_unit_price.addEventListener('input', recalcTotals);
+    f_quantity.addEventListener('input', recalcTotals);
+    f_discount.addEventListener('input', recalcTotals);
+    f_tax.addEventListener('input', recalcTotals);
+    btnClear.addEventListener('click', () => { search.value = ''; loadProducts().then(() => loadSales('')); });
+
+    btnTambah.addEventListener('click', () => { selectedId = null; openModal(null); });
+    btnEdit.addEventListener('click', async () => {
+      if (!selectedId) return alert('Pilih baris terlebih dahulu.');
+      const list = await window.api.listSales(search.value);
+      const item = list.find(i => i.id === selectedId);
+      if (!item) return alert('Data tidak ditemukan.');
+      openModal(item);
+    });
+    btnHapus.addEventListener('click', async () => {
+      if (!selectedId) return alert('Pilih baris terlebih dahulu.');
+      if (!confirm('Hapus transaksi ini?')) return;
+      await window.api.deleteSale(selectedId);
+      selectedId = null;
+      await loadSales(search.value);
+    });
+    btnRefresh.addEventListener('click', () => loadSales(search.value));
+    btnKembali.addEventListener('click', () => location.href = 'dashboard.html');
+    menuClose.addEventListener('click', async () => {
+      await window.api.closeApp();
+    });
+    btnClose.addEventListener('click', closeModal);
+
+    btnSimpan.addEventListener('click', async () => {
+      const payload = {
+        sale_date: f_date.value,
+        invoice_number: f_invoice.value.trim(),
+        customer_name: f_customer.value.trim(),
+        product_id: f_product_id.value ? Number(f_product_id.value) : null,
+        weight_original: toNumber(f_weight_original.value),
+        weight_sold: toNumber(f_weight_sold.value),
+        unit: f_unit.value.trim(),
+        unit_price: toNumber(f_unit_price.value),
+        quantity: toInt(f_quantity.value),
+        discount: toNumber(f_discount.value),
+        tax: toNumber(f_tax.value),
+        subtotal: toNumber(f_subtotal.value),
+        total_payment: toNumber(f_total_payment.value),
+        payment_status: f_payment_status.value
+      };
+
+      if (!payload.sale_date || !payload.invoice_number) {
+        return alert('Tanggal dan No. Faktur wajib diisi.');
+      }
+
+      if (selectedId) {
+        await window.api.updateSale(selectedId, payload);
+      } else {
+        await window.api.createSale(payload);
+      }
+      closeModal();
+      await loadSales(search.value);
+    });
+
+    loadProducts().then(() => loadSales(''));
+  </script>
+</body>
+</html>

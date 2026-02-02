@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <title>SIEMAS - Login</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' https://unpkg.com 'unsafe-inline'; script-src 'self' 'unsafe-inline'; img-src 'self' data:;">
+  <link rel="stylesheet" href="https://unpkg.com/xp.css@0.2.6/dist/XP.css" />
+  <style>
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(135deg, #0a246a 0%, #3a6ea5 50%, #6ca0dc 100%);
+      background-attachment: fixed;
+      font-family: "Tahoma", "Segoe UI", sans-serif;
+    }
+  </style>
+</head>
+<body>
+  <div class="window" style="width: 360px;">
+    <div class="title-bar">
+      <div class="title-bar-text">SIEMAS Login</div>
+    </div>
+    <div class="window-body">
+      <form id="login-form">
+        <div class="field-row">
+          <label for="username" style="width: 90px;">Username</label>
+          <input id="username" type="text" autofocus />
+        </div>
+        <div class="field-row" style="margin-top: 8px;">
+          <label for="password" style="width: 90px;">Password</label>
+          <input id="password" type="password" />
+        </div>
+        <div class="field-row" style="margin-top: 8px;">
+          <input type="checkbox" id="remember" />
+          <label for="remember">Ingat saya</label>
+        </div>
+        <div class="field-row" style="justify-content: flex-end; gap: 8px; margin-top: 12px;">
+          <button type="submit" class="button">Masuk</button>
+          <button type="reset" class="button">Batal</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const form = document.getElementById('login-form');
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const username = document.getElementById('username').value.trim();
+      const password = document.getElementById('password').value;
+      if (!username || !password) {
+        alert('Username dan password wajib diisi.');
+        return;
+      }
+      try {
+        const res = await window.api.login(username, password);
+        if (res && res.ok) {
+          location.href = 'dashboard.html';
+        } else {
+          alert(res?.error || 'Login gagal.');
+        }
+      } catch (err) {
+        alert('Terjadi kesalahan login.');
+        console.error(err);
+      }
+    });
+  </script>
+</body>
+</html>
