@@ -35,7 +35,7 @@
       overflow: auto; padding: 8px;
     }
     .dashboard-charts {
-      display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 8px;
+      display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 8px;
     }
     .chart-card {
       border: 1px solid #b5b5b5; background: #fff; padding: 6px;
@@ -66,7 +66,6 @@
     </div>
 
     <div class="menu-bar">
-      <a class="menu-item" href="master_pembelian.html">Master Pembelian</a>
       <a class="menu-item" href="master_barang.html">Master Barang</a>
       <a class="menu-item" href="penjualan.html">Transaksi/Penjualan</a>
   
@@ -78,10 +77,6 @@
     <div class="content">
       <div class="grid">
         <div class="dashboard-charts">
-          <div class="chart-card">
-            <div class="chart-title">Grafik Pembelian</div>
-            <canvas id="chartPurchases" class="chart-canvas" width="320" height="160"></canvas>
-          </div>
           <div class="chart-card">
             <div class="chart-title">Grafik Transaksi</div>
             <canvas id="chartSales" class="chart-canvas" width="320" height="160"></canvas>
@@ -116,7 +111,6 @@
   </div>
 
   <script>
-    const chartPurchases = document.getElementById('chartPurchases');
     const chartSales = document.getElementById('chartSales');
     const chartCashflow = document.getElementById('chartCashflow');
     const btnUpdateHarga = document.getElementById('btnUpdateHarga');
@@ -208,9 +202,8 @@
       ctx.fillText(formatNumberShort(minValue), 4, h - padding + 10);
     }
 
-    function buildSeries(sales, purchases) {
+    function buildSeries(sales) {
       const salesByDate = {};
-      const purchasesByDate = {};
 
       for (const s of sales) {
         const key = normalizeDate(s.sale_date);
@@ -224,30 +217,18 @@
         salesByDate[key] = (salesByDate[key] || 0) + paymentValue;
       }
 
-      for (const p of purchases) {
-        const key = normalizeDate(p.purchase_date);
-        if (!key) continue;
-        const totalCost = Number(p.total_cost) || 0;
-        purchasesByDate[key] = (purchasesByDate[key] || 0) + totalCost;
-      }
-
-      const dates = Array.from(new Set([...Object.keys(salesByDate), ...Object.keys(purchasesByDate)])).sort();
+      const dates = Array.from(new Set([...Object.keys(salesByDate)])).sort();
       const maxPoints = 14;
       const sliced = dates.length > maxPoints ? dates.slice(dates.length - maxPoints) : dates;
-      const purchaseSeries = sliced.map((d) => purchasesByDate[d] || 0);
       const salesSeries = sliced.map((d) => salesByDate[d] || 0);
-      const cashSeries = sliced.map((d) => (salesByDate[d] || 0) - (purchasesByDate[d] || 0));
+      const cashSeries = sliced.map((d) => (salesByDate[d] || 0));
 
-      return { labels: sliced, purchaseSeries, salesSeries, cashSeries };
+      return { labels: sliced, salesSeries, cashSeries };
     }
 
     async function loadCharts() {
-      const [sales, purchases] = await Promise.all([
-        window.api.listSales(''),
-        window.api.listPurchases('')
-      ]);
-      const series = buildSeries(sales, purchases);
-      drawLineChart(chartPurchases, series.labels, series.purchaseSeries, '#5b8bd3');
+      const sales = await window.api.listSales('');
+      const series = buildSeries(sales);
       drawLineChart(chartSales, series.labels, series.salesSeries, '#4caf50');
       drawLineChart(chartCashflow, series.labels, series.cashSeries, '#e07a5f');
     }
@@ -297,7 +278,6 @@
         }
         return;
       }
-      console.log('updateHarga', JSON.stringify(res, null, 2));
       renderHarga(res.data);
       setHargaStatus(res.updatedAt ? `Last Update: ${res.updatedAt}` : 'Update berhasil');
     }

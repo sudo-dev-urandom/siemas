@@ -25,21 +25,6 @@ function filterSalesByDate(list, startDate, endDate) {
   })
 }
 
-function filterPurchasesByDate(list, startDate, endDate) {
-  const hasStart = Boolean(startDate)
-  const hasEnd = Boolean(endDate)
-  if (!hasStart && !hasEnd) return list
-  const s = hasStart ? new Date(startDate) : null
-  const e = hasEnd ? new Date(endDate) : null
-  return list.filter((it) => {
-    if (!it.purchase_date) return false
-    const d = new Date(it.purchase_date)
-    if (s && d < s) return false
-    if (e && d > e) return false
-    return true
-  })
-}
-
 function parsePriceValue(value) {
   const digits = String(value ?? '').replace(/[^\d]/g, '')
   const n = Number(digits)
@@ -488,22 +473,6 @@ app.whenReady().then(() => {
     return res
   })
 
-  ipcMain.handle('purchases:list', async (event, { query }) => {
-    return siemasDB.listPurchases({ query })
-  })
-
-  ipcMain.handle('purchases:create', async (event, payload) => {
-    return siemasDB.createPurchase(payload)
-  })
-
-  ipcMain.handle('purchases:update', async (event, { id, payload }) => {
-    return siemasDB.updatePurchase(id, payload)
-  })
-
-  ipcMain.handle('purchases:delete', async (event, { id }) => {
-    return siemasDB.deletePurchase(id)
-  })
-
   ipcMain.handle('sales:list', async (event, { query }) => {
     return siemasDB.listSales({ query })
   })
@@ -600,26 +569,16 @@ app.whenReady().then(() => {
 
   ipcMain.handle('reports:profit:summary', async (event, { startDate, endDate }) => {
     const sales = filterSalesByDate(siemasDB.listSales({ query: '' }), startDate, endDate)
-    const purchases = (function () {
-      const hasStart = Boolean(startDate)
-      const hasEnd = Boolean(endDate)
-      const s = hasStart ? new Date(startDate) : null
-      const e = hasEnd ? new Date(endDate) : null
-      const list = siemasDB.listPurchases({ query: '' })
-      return list.filter((it) => {
-        if (!it.purchase_date) return false
-        const d = new Date(it.purchase_date)
-        if (s && d < s) return false
-        if (e && d > e) return false
-        return true
-      })
-    })()
+    const products = siemasDB.listProducts({ query: '' })
+    const goldPriceRows = siemasDB.listGoldPrices({ source: 'emasantam' }).rows
+    const goldPricePerGram = getGoldPricePerGram(goldPriceRows)
 
     let totalSalesRevenue = 0
     let totalSalesDiscount = 0
     let totalSalesTax = 0
     let totalSalesPayment = 0
     let totalCOGS = 0
+    let transactionProfit = 0
     for (const s of sales) {
       const price = Number(s.unit_price) || 0
       const qty = Number(s.quantity) || 0
@@ -632,16 +591,18 @@ app.whenReady().then(() => {
       totalSalesTax += tax
       totalSalesPayment += payment
       totalCOGS += cogs
+
+      // Keuntungan penjualan per transaksi = (pembayaran) - (nilai emas saat ini yang terjual)
+      // Contoh: harga emas saat ini 2.800.000, jual 3.000.000 => keuntungan penjualan 200.000.
+      const weightGram = toGram(s.weight_sold ?? s.weight_original, s.unit)
+      if (goldPricePerGram > 0 && weightGram > 0) {
+        const currentGoldValueSold = goldPricePerGram * weightGram
+        transactionProfit += payment - currentGoldValueSold
+      }
     }
 
-    let totalPurchasesCost = 0
-    for (const p of purchases) {
-      totalPurchasesCost += Number(p.total_cost) || 0
-    }
-
-    const products = siemasDB.listProducts({ query: '' })
-    const goldPriceRows = siemasDB.listGoldPrices({ source: 'emasantam' }).rows
-    const goldPricePerGram = getGoldPricePerGram(goldPriceRows)
+    // Pembelian tidak lagi dihitung dalam arus kas
+    const totalPurchasesCost = 0
     let goldPriceGain = 0
     if (goldPricePerGram > 0) {
       for (const p of products) {
@@ -656,8 +617,8 @@ app.whenReady().then(() => {
       }
     }
 
-    const netProfitSales = totalSalesRevenue - totalCOGS
-    const netCashFlow = totalSalesPayment - totalPurchasesCost + goldPriceGain
+    const netProfitSales = transactionProfit
+    const netCashFlow = totalSalesPayment + goldPriceGain
 
     return {
       ok: true,

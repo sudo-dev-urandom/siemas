@@ -75,7 +75,6 @@
 
     <div class="menu-bar">
       <a class="menu-item" href="dashboard.html">Dashboard</a>
-      <a class="menu-item" href="master_pembelian.html">Master Pembelian</a>
       <a class="menu-item" href="master_barang.html">Master Barang</a>
       <a class="menu-item" href="penjualan.html">Transaksi/Penjualan</a>
   
@@ -129,10 +128,6 @@
               <td class="text-right" id="sales-payment"></td>
             </tr>
             <tr>
-              <td class="indent">Total Pembelian (Kas Keluar)</td>
-              <td class="text-right" id="purchases-cost"></td>
-            </tr>
-            <tr>
               <td class="indent">Keuntungan Penjualan</td>
               <td class="text-right" id="net-profit"></td>
             </tr>
@@ -170,7 +165,6 @@
     const elPeriod = document.getElementById('period-text');
     const elSaldoAwal = document.getElementById('saldo-awal');
     const elSalesPayment = document.getElementById('sales-payment');
-    const elPurchasesCost = document.getElementById('purchases-cost');
     const elNetProfit = document.getElementById('net-profit');
     const elGoldPriceGain = document.getElementById('gold-price-gain');
     const elNetCashFlow = document.getElementById('net-cash-flow');
@@ -230,13 +224,11 @@
 
       currentTotals = res.totals || {};
       const salesPayment = Number(currentTotals.sales_payment) || 0;
-      const purchasesCost = Number(currentTotals.purchases_cost) || 0;
       const netProfit = Number(currentTotals.net_profit_sales) || 0;
       const goldPriceGain = Number(currentTotals.gold_price_gain) || 0;
       const netCashFlow = Number(currentTotals.net_cash_flow) || 0;
 
       setText(elSalesPayment, formatCurrency(salesPayment));
-      setText(elPurchasesCost, formatCurrency(-purchasesCost));
       setText(elNetProfit, formatCurrency(netProfit));
       setText(elGoldPriceGain, formatCurrency(goldPriceGain));
       setText(elNetCashFlow, formatCurrency(netCashFlow));

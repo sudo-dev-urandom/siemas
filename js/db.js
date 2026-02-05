@@ -77,33 +77,6 @@ function ensureSchema() {
       UPDATE products SET updated_at = CURRENT_TIMESTAMP WHERE id = OLD.id;
     END;
 
-    CREATE TABLE IF NOT EXISTS purchases (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      purchase_date TEXT,
-      receipt_number TEXT UNIQUE NOT NULL,
-      supplier_name TEXT,
-      product_code TEXT,
-      product_name TEXT,
-      weight REAL,
-      karat TEXT,
-      quantity INTEGER,
-      total_weight REAL,
-      total_cost REAL,
-      balance REAL,
-      almost_sell REAL,
-      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-      updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-      created_by INTEGER,
-      FOREIGN KEY (created_by) REFERENCES users(id)
-    );
-    CREATE INDEX IF NOT EXISTS idx_purchases_receipt_number ON purchases(receipt_number);
-    CREATE TRIGGER IF NOT EXISTS purchases_updated_at
-    AFTER UPDATE ON purchases
-    FOR EACH ROW
-    BEGIN
-      UPDATE purchases SET updated_at = CURRENT_TIMESTAMP WHERE id = OLD.id;
-    END;
-
     CREATE TABLE IF NOT EXISTS sales (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       sale_date TEXT,
@@ -351,82 +324,6 @@ function deleteProduct(id) {
   return { ok: true, image_url: row ? row.image_url : null }
 }
 
-function listPurchases({ query }) {
-  const q = `%${(query || '').trim()}%`
-  return db.prepare(`
-    SELECT id, purchase_date, receipt_number, supplier_name, product_code, product_name,
-           weight, karat, quantity, total_weight, total_cost, balance, almost_sell, created_at, updated_at
-    FROM purchases
-    WHERE receipt_number LIKE ? OR supplier_name LIKE ? OR product_code LIKE ? OR product_name LIKE ?
-    ORDER BY id DESC
-  `).all(q, q, q, q)
-}
-
-function createPurchase(payload) {
-  const stmt = db.prepare(`
-    INSERT INTO purchases (
-      purchase_date, receipt_number, supplier_name, product_code, product_name, weight, karat,
-      quantity, total_weight, total_cost, balance, almost_sell, created_by
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-  `)
-  const info = stmt.run(
-    payload.purchase_date,
-    payload.receipt_number,
-    payload.supplier_name,
-    payload.product_code,
-    payload.product_name,
-    payload.weight,
-    payload.karat,
-    payload.quantity,
-    payload.total_weight,
-    payload.total_cost,
-    payload.balance,
-    payload.almost_sell,
-    payload.created_by || null
-  )
-  return { id: info.lastInsertRowid }
-}
-
-function updatePurchase(id, payload) {
-  const stmt = db.prepare(`
-    UPDATE purchases SET
-      purchase_date = ?,
-      receipt_number = ?,
-      supplier_name = ?,
-      product_code = ?,
-      product_name = ?,
-      weight = ?,
-      karat = ?,
-      quantity = ?,
-      total_weight = ?,
-      total_cost = ?,
-      balance = ?,
-      almost_sell = ?
-    WHERE id = ?
-  `)
-  stmt.run(
-    payload.purchase_date,
-    payload.receipt_number,
-    payload.supplier_name,
-    payload.product_code,
-    payload.product_name,
-    payload.weight,
-    payload.karat,
-    payload.quantity,
-    payload.total_weight,
-    payload.total_cost,
-    payload.balance,
-    payload.almost_sell,
-    id
-  )
-  return { ok: true }
-}
-
-function deletePurchase(id) {
-  db.prepare('DELETE FROM purchases WHERE id = ?').run(id)
-  return { ok: true }
-}
-
 function listSales({ query }) {
   const q = `%${(query || '').trim()}%`
   return db.prepare(`
@@ -606,10 +503,6 @@ module.exports = {
   createProduct,
   updateProduct,
   deleteProduct,
-  listPurchases,
-  createPurchase,
-  updatePurchase,
-  deletePurchase,
   listSales,
   createSale,
   updateSale,
